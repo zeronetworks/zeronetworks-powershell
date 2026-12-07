@@ -24,10 +24,14 @@ $signed = Join-Path $script:ReleaseRoot "$Version/signed/ZeroNetworks"
 
 Write-Host "Uploading $StagePath -> $bucket/$name"
 # Clear any leftovers from a previous attempt at this version so nothing stale gets signed/shipped.
+# The existence probe exits non-zero when there is nothing to clear, so it must not throw.
+& gsutil -q ls $bucket | Out-Null   # fails loudly here if gcloud auth has expired
+$PSNativeCommandUseErrorActionPreference = $false
 foreach ($p in "$bucket/$name", "$bucket/signed/$name") {
     & gsutil -q ls "$p/**" 2>$null | Out-Null
     if ($LASTEXITCODE -eq 0) { & gsutil -m -q rm -r $p }
 }
+$PSNativeCommandUseErrorActionPreference = $true
 $global:LASTEXITCODE = 0
 & gsutil -m -q rsync -r $StagePath "$bucket/$name"
 
